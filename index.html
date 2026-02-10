@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão Imobiliária Pro</title>
+    
+    <!-- Favicon Embedded -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%233B82F6'%3E%3Cpath d='M3 21h18v-2H3v2zm6-4h12v-2H9v2zm-6-4h18v-2H3v2zm6-4h12V7H9v2zM3 3v2h18V3H3z'/%3E%3C/svg%3E" type="image/svg+xml">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3B82F6',
+                            600: '#2F68C5',
+                            700: '#234E94',
+                            800: '#183462',
+                            900: '#0C1A31',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-primary-900 text-gray-100 font-sans antialiased overflow-x-hidden">
+    
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+    
+    <!-- Skeleton Loading Screen -->
+    <div id="skeletonScreen" class="fixed inset-0 bg-primary-900 z-50 flex items-center justify-center">
+        <div class="flex flex-col items-center gap-4">
+            <div class="w-16 h-16 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-primary-300">Carregando sistema...</p>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden bg-primary-800 border-b border-primary-700 p-4 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-2">
+            <i data-lucide="building-2" class="w-8 h-8 text-primary-400"></i>
+            <span class="font-bold text-xl text-white">ImoPro</span>
+        </div>
+        <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-primary-700 hover:bg-primary-600 transition-colors">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+    </header>
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-64 bg-primary-800 border-r border-primary-700 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 z-30 flex flex-col">
+            <div class="p-6 border-b border-primary-700 hidden lg:flex items-center gap-2">
+                <i data-lucide="building-2" class="w-8 h-8 text-primary-400"></i>
+                <span class="font-bold text-xl text-white">ImoPro</span>
+            </div>
+            
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+                <button onclick="showView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-600 text-white transition-all hover:bg-primary-500">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                
+                <button onclick="showView('imoveis')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-primary-700 text-gray-300 hover:text-white transition-all">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                    <span>Imóveis</span>
+                </button>
+                
+                <button onclick="showView('relatorios')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-primary-700 text-gray-300 hover:text-white transition-all">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span>Relatórios</span>
+                </button>
+                
+                <button onclick="showView('import-export')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-primary-700 text-gray-300 hover:text-white transition-all">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                    <span>Importar/Exportar</span>
+                </button>
+            </nav>
+            
+            <div class="p-4 border-t border-primary-700">
+                <div class="bg-primary-900 rounded-lg p-4">
+                    <p class="text-xs text-gray-400 mb-1">Patrimônio Total</p>
+                    <p id="sidebarPatrimonio" class="text-lg font-bold text-primary-400">R$ 0,00</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto h-screen">
+            <!-- Overlay for mobile -->
+            <div id="overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/50 z-20 hidden lg:hidden"></div>
+
+            <!-- Views Container -->
+            <div class="p-4 lg:p-8 max-w-7xl mx-auto">
+                
+                <!-- Dashboard View -->
+                <div id="view-dashboard" class="view-section space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-bold text-white">Dashboard</h1>
+                            <p class="text-gray-400 mt-1">Visão geral do seu patrimônio</p>
+                        </div>
+                        <button onclick="openModal('imovel')" class="px-4 py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg flex items-center gap-2 transition-colors">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                            Novo Imóvel
+                        </button>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="p-3 bg-primary-700 rounded-lg">
+                                    <i data-lucide="wallet" class="w-6 h-6 text-primary-400"></i>
+                                </div>
+                                <span id="statPatrimonioVariacao" class="text-sm text-emerald-400 font-medium">+0%</span>
+                            </div>
+                            <p class="text-gray-400 text-sm">Patrimônio Total</p>
+                            <h3 id="statPatrimonio" class="text-2xl font-bold text-white mt-1">R$ 0,00</h3>
+                        </div>
+
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="p-3 bg-emerald-900/50 rounded-lg">
+                                    <i data-lucide="trending-up" class="w-6 h-6 text-emerald-400"></i>
+                                </div>
+                                <span id="statLucroVariacao" class="text-sm text-emerald-400 font-medium">+0%</span>
+                            </div>
+                            <p class="text-gray-400 text-sm">Lucro Mensal</p>
+                            <h3 id="statLucro" class="text-2xl font-bold text-white mt-1">R$ 0,00</h3>
+                        </div>
+
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="p-3 bg-blue-900/50 rounded-lg">
+                                    <i data-lucide="percent" class="w-6 h-6 text-blue-400"></i>
+                                </div>
+                            </div>
+                            <p class="text-gray-400 text-sm">Rentabilidade (ROI)</p>
+                            <h3 id="statROI" class="text-2xl font-bold text-white mt-1">0%</h3>
+                        </div>
+
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="p-3 bg-purple-900/50 rounded-lg">
+                                    <i data-lucide="home" class="w-6 h-6 text-purple-400"></i>
+                                </div>
+                            </div>
+                            <p class="text-gray-400 text-sm">Total de Imóveis</p>
+                            <h3 id="statImoveis" class="text-2xl font-bold text-white mt-1">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <h3 class="text-lg font-semibold text-white mb-4">Evolução do Patrimônio</h3>
+                            <canvas id="chartPatrimonio" height="250"></canvas>
+                        </div>
+                        
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <h3 class="text-lg font-semibold text-white mb-4">Fluxo de Caixa (Últimos 12 Meses)</h3>
+                            <canvas id="chartFluxo" height="250"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                        <h3 class="text-lg font-semibold text-white mb-4">Imóveis Recentes</h3>
+                        <div id="dashboardRecentImoveis" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Imoveis List View -->
+                <div id="view-imoveis" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h1 class="text-3xl font-bold text-white">Imóveis</h1>
+                            <p class="text-gray-400 mt-1">Gerencie seu portfólio imobiliário</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openFilterModal()" class="px-4 py-2 bg-primary-700 hover:bg-primary-600 text-white rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="filter" class="w-5 h-5"></i>
+                                Filtrar
+                            </button>
+                            <button onclick="openModal('imovel')" class="px-4 py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg flex items-center gap-2 transition-colors">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                                Novo Imóvel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters Active -->
+                    <div id="activeFilters" class="hidden flex-wrap gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Properties Grid -->
+                    <div id="imoveisGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="hidden text-center py-20">
+                        <i data-lucide="home" class="w-20 h-20 text-primary-700 mx-auto mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-300">Nenhum imóvel cadastrado</h3>
+                        <p class="text-gray-500 mt-2">Comece adicionando seu primeiro imóvel</p>
+                        <button onclick="openModal('imovel')" class="mt-6 px-6 py-3 bg-primary-500 hover:bg-primary-400 text-white rounded-lg transition-colors">
+                            Adicionar Imóvel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Imovel Detail View -->
+                <div id="view-imovel-detail" class="view-section hidden space-y-6">
+                    <div class="flex items-center gap-4">
+                        <button onclick="showView('imoveis')" class="p-2 hover:bg-primary-800 rounded-lg transition-colors">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div class="flex-1">
+                            <h1 id="detailImovelNome" class="text-2xl lg:text-3xl font-bold text-white">Nome do Imóvel</h1>
+                            <p id="detailImovelLocal" class="text-gray-400 text-sm mt-1">Localização</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editCurrentImovel()" class="p-2 hover:bg-primary-700 rounded-lg transition-colors text-primary-400">
+                                <i data-lucide="edit" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="deleteCurrentImovel()" class="p-2 hover:bg-red-900/50 rounded-lg transition-colors text-red-400">
+                                <i data-lucide="trash-2" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Detail Cards -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 space-y-6">
+                            <!-- Info Card -->
+                            <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                                <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                                    <i data-lucide="info" class="w-5 h-5 text-primary-400"></i>
+                                    Informações Gerais
+                                </h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-gray-400 text-sm">Valor Pago</p>
+                                        <p id="detailValorPago" class="text-lg font-semibold text-white">R$ 0,00</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-gray-400 text-sm">Valor Atual</p>
+                                        <p id="detailValorAtual" class="text-lg font-semibold text-emerald-400">R$ 0,00</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-gray-400 text-sm">Sua Participação</p>
+                                        <p id="detailParticipacao" class="text-lg font-semibold text-primary-400">0%</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-gray-400 text-sm">Escritura em nome de</p>
+                                        <p id="detailEscritura" class="text-lg font-semibold text-white">-</p>
+                                    </div>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-primary-700">
+                                    <p class="text-gray-400 text-sm">Endereço</p>
+                                    <p id="detailEndereco" class="text-white">Rua, Número - Cidade/Estado</p>
+                                </div>
+                                <div id="detailObservacoes" class="mt-4 hidden">
+                                    <p class="text-gray-400 text-sm">Observações</p>
+                                    <p class="text-white mt-1"></p>
+                                </div>
+                            </div>
+
+                            <!-- Tabs -->
+                            <div class="bg-primary-800 rounded-xl border border-primary-700 shadow-lg overflow-hidden">
+                                <div class="flex border-b border-primary-700">
+                                    <button onclick="switchTab('despesas')" id="tab-despesas" class="flex-1 px-4 py-3 text-center font-medium text-white bg-primary-700 border-b-2 border-primary-400 transition-colors">
+                                        Despesas
+                                    </button>
+                                    <button onclick="switchTab('recebimentos')" id="tab-recebimentos" class="flex-1 px-4 py-3 text-center font-medium text-gray-400 hover:text-white transition-colors">
+                                        Recebimentos
+                                    </button>
+                                    <button onclick="switchTab('resumo')" id="tab-resumo" class="flex-1 px-4 py-3 text-center font-medium text-gray-400 hover:text-white transition-colors">
+                                        Resumo
+                                    </button>
+                                </div>
+
+                                <!-- Tab Despesas -->
+                                <div id="content-despesas" class="p-6">
+                                    <div class="flex justify-between items-center mb-4">
+                                        <h4 class="font-semibold text-white">Histórico de Despesas</h4>
+                                        <button onclick="openModal('despesa')" class="px-3 py-1.5 bg-primary-600 hover:bg-primary-500 text-white rounded text-sm transition-colors">
+                                            <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
+                                            Adicionar
+                                        </button>
+                                    </div>
+                                    <div id="listaDespesas" class="space-y-3 max-h-96 overflow-y-auto">
+                                        <!-- Populated by JS -->
+                                    </div>
+                                </div>
+
+                                <!-- Tab Recebimentos -->
+                                <div id="content-recebimentos" class="p-6 hidden">
+                                    <div class="flex justify-between items-center mb-4">
+                                        <h4 class="font-semibold text-white">Recebimentos</h4>
+                                        <button onclick="openModal('recebimento')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-sm transition-colors">
+                                            <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
+                                            Adicionar
+                                        </button>
+                                    </div>
+                                    <div id="listaRecebimentos" class="space-y-3 max-h-96 overflow-y-auto">
+                                        <!-- Populated by JS -->
+                                    </div>
+                                </div>
+
+                                <!-- Tab Resumo -->
+                                <div id="content-resumo" class="p-6 hidden">
+                                    <div class="grid grid-cols-2 gap-4 mb-6">
+                                        <div class="bg-primary-900 rounded-lg p-4">
+                                            <p class="text-gray-400 text-sm">Total Recebimentos (Ano)</p>
+                                            <p id="resumoTotalRecebimentos" class="text-xl font-bold text-emerald-400">R$ 0,00</p>
+                                        </div>
+                                        <div class="bg-primary-900 rounded-lg p-4">
+                                            <p class="text-gray-400 text-sm">Total Despesas (Ano)</p>
+                                            <p id="resumoTotalDespesas" class="text-xl font-bold text-red-400">R$ 0,00</p>
+                                        </div>
+                                    </div>
+                                    <div class="bg-primary-900 rounded-lg p-4 mb-4">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="text-gray-300">Lucro Anual</span>
+                                            <span id="resumoLucroAnual" class="text-2xl font-bold text-white">R$ 0,00</span>
+                                        </div>
+                                        <div class="w-full bg-primary-800 rounded-full h-2">
+                                            <div id="resumoBarra" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+                                        </div>
+                                        <p id="resumoROI" class="text-sm text-gray-400 mt-2">ROI: 0%</p>
+                                    </div>
+                                    <canvas id="chartImovelDetalhe" height="200"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Side Stats -->
+                        <div class="space-y-6">
+                            <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                                <h3 class="text-lg font-semibold text-white mb-4">Performance</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex justify-between text-sm mb-1">
+                                            <span class="text-gray-400">Valorização</span>
+                                            <span id="sideValorizacao" class="text-emerald-400">+0%</span>
+                                        </div>
+                                        <div class="w-full bg-primary-900 rounded-full h-2">
+                                            <div id="barValorizacao" class="bg-emerald-500 h-2 rounded-full" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-sm mb-1">
+                                            <span class="text-gray-400">Sua Parte no Patrimônio</span>
+                                            <span id="sidePartePatrimonio" class="text-primary-400">R$ 0,00</span>
+                                        </div>
+                                        <div class="w-full bg-primary-900 rounded-full h-2">
+                                            <div id="barPartePatrimonio" class="bg-primary-500 h-2 rounded-full" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                                <h3 class="text-lg font-semibold text-white mb-4">Próximos Vencimentos</h3>
+                                <div id="proximosVencimentos" class="space-y-3">
+                                    <p class="text-gray-500 text-sm">Nenhuma despesa próxima</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Relatorios View -->
+                <div id="view-relatorios" class="view-section hidden space-y-6">
+                    <h1 class="text-3xl font-bold text-white">Relatórios</h1>
+                    
+                    <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                        <div class="flex flex-wrap gap-4 mb-6">
+                            <select id="relatorioAno" class="bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                                <!-- Populated by JS -->
+                            </select>
+                            <button onclick="gerarRelatorioAnual()" class="px-4 py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg transition-colors">
+                                Gerar Relatório
+                            </button>
+                        </div>
+                        
+                        <div id="relatorioContent" class="space-y-6">
+                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div class="bg-primary-900 rounded-lg p-4">
+                                    <h4 class="text-gray-400 text-sm mb-2">Receitas Anuais</h4>
+                                    <p id="relReceitas" class="text-2xl font-bold text-emerald-400">R$ 0,00</p>
+                                </div>
+                                <div class="bg-primary-900 rounded-lg p-4">
+                                    <h4 class="text-gray-400 text-sm mb-2">Despesas Anuais</h4>
+                                    <p id="relDespesas" class="text-2xl font-bold text-red-400">R$ 0,00</p>
+                                </div>
+                                <div class="bg-primary-900 rounded-lg p-4">
+                                    <h4 class="text-gray-400 text-sm mb-2">Resultado Líquido</h4>
+                                    <p id="relLiquido" class="text-2xl font-bold text-white">R$ 0,00</p>
+                                </div>
+                            </div>
+                            <canvas id="chartRelatorio" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Import/Export View -->
+                <div id="view-import-export" class="view-section hidden space-y-6">
+                    <h1 class="text-3xl font-bold text-white">Importar & Exportar</h1>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Import -->
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                                <i data-lucide="upload" class="w-5 h-5 text-primary-400"></i>
+                                Importar Dados
+                            </h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm text-gray-400 mb-2">Formato</label>
+                                    <select id="importFormat" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white">
+                                        <option value="csv">CSV</option>
+                                        <option value="json">JSON (Backup Completo)</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm text-gray-400 mb-2">Modo de Importação</label>
+                                    <select id="importMode" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white">
+                                        <option value="merge">Mesclar (atualiza existentes, adiciona novos)</option>
+                                        <option value="replace">Substituir (apaga dados atuais)</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm text-gray-400 mb-2">Arquivo</label>
+                                    <input type="file" id="importFile" accept=".csv,.json" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-500">
+                                </div>
+                                
+                                <button onclick="importData()" class="w-full py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg transition-colors">
+                                    Importar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Export -->
+                        <div class="bg-primary-800 rounded-xl p-6 border border-primary-700 shadow-lg">
+                            <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                                <i data-lucide="download" class="w-5 h-5 text-emerald-400"></i>
+                                Exportar Dados
+                            </h3>
+                            
+                            <div class="space-y-3">
+                                <button onclick="exportData('csv-global')" class="w-full py-3 bg-primary-700 hover:bg-primary-600 text-white rounded-lg flex items-center justify-between px-4 transition-colors">
+                                    <span>Exportar CSV Global</span>
+                                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                                </button>
+                                
+                                <button onclick="exportData('json')" class="w-full py-3 bg-primary-700 hover:bg-primary-600 text-white rounded-lg flex items-center justify-between px-4 transition-colors">
+                                    <span>Backup Completo (JSON)</span>
+                                    <i data-lucide="file-json" class="w-5 h-5"></i>
+                                </button>
+                                
+                                <div class="pt-4 border-t border-primary-700">
+                                    <p class="text-sm text-gray-400 mb-3">Exportar por Imóvel</p>
+                                    <select id="exportImovelSelect" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white mb-3">
+                                        <option value="">Selecione um imóvel...</option>
+                                    </select>
+                                    <button onclick="exportData('csv-imovel')" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors">
+                                        Exportar CSV deste Imóvel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    
+    <!-- Modal Imovel -->
+    <div id="modal-imovel" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-primary-800 rounded-xl border border-primary-700 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-primary-700 flex justify-between items-center">
+                <h2 id="imovelModalTitle" class="text-xl font-bold text-white">Novo Imóvel</h2>
+                <button onclick="closeModal('imovel')" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="imovelForm" class="p-6 space-y-4">
+                <input type="hidden" id="imovelId">
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Nome do Imóvel *</label>
+                    <input type="text" id="imovelNome" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Valor Pago (R$) *</label>
+                        <input type="number" id="imovelValorPago" step="0.01" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Valor Atual (R$) *</label>
+                        <input type="number" id="imovelValorAtual" step="0.01" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Sua Participação (%) *</label>
+                    <input type="number" id="imovelParticipacao" min="0" max="100" step="0.01" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div class="border-t border-primary-700 pt-4">
+                    <h4 class="text-sm font-semibold text-gray-300 mb-3">Localização</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm text-gray-400 mb-1">Rua</label>
+                            <input type="text" id="imovelRua" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">Número</label>
+                            <input type="text" id="imovelNumero" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">Cidade</label>
+                            <input type="text" id="imovelCidade" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-400 mb-1">Estado</label>
+                            <input type="text" id="imovelEstado" maxlength="2" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Escritura em nome de</label>
+                    <input type="text" id="imovelEscritura" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Observações</label>
+                    <textarea id="imovelObservacoes" rows="3" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500"></textarea>
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('imovel')" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" class="px-6 py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg transition-colors">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Despesa -->
+    <div id="modal-despesa" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-primary-800 rounded-xl border border-primary-700 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-primary-700 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-white">Nova Despesa</h2>
+                <button onclick="closeModal('despesa')" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="despesaForm" class="p-6 space-y-4">
+                <input type="hidden" id="despesaId">
+                <input type="hidden" id="despesaImovelId">
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Tipo *</label>
+                    <select id="despesaTipo" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        <option value="IPTU">IPTU</option>
+                        <option value="Condomínio">Condomínio</option>
+                        <option value="Reforma">Reforma</option>
+                        <option value="Manutenção">Manutenção</option>
+                        <option value="Outros">Outros</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Categoria</label>
+                    <input type="text" id="despesaCategoria" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Valor (R$) *</label>
+                        <input type="number" id="despesaValor" step="0.01" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Ano Referência *</label>
+                        <input type="number" id="despesaAno" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Data de Pagamento</label>
+                    <input type="date" id="despesaData" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="despesaRecorrente" class="w-4 h-4 rounded border-primary-700 bg-primary-900 text-primary-500 focus:ring-primary-500">
+                    <label for="despesaRecorrente" class="text-sm text-gray-400">Despesa Recorrente (gerar automaticamente)</label>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Observação</label>
+                    <textarea id="despesaObservacao" rows="2" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500"></textarea>
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('despesa')" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" class="px-6 py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg transition-colors">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Recebimento -->
+    <div id="modal-recebimento" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-primary-800 rounded-xl border border-primary-700 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-primary-700 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-white">Novo Recebimento</h2>
+                <button onclick="closeModal('recebimento')" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="recebimentoForm" class="p-6 space-y-4">
+                <input type="hidden" id="recebimentoId">
+                <input type="hidden" id="recebimentoImovelId">
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Tipo *</label>
+                    <select id="recebimentoTipo" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        <option value="Aluguel">Aluguel</option>
+                        <option value="Venda">Venda</option>
+                        <option value="Outros">Outros</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Valor Total (R$) *</label>
+                    <input type="number" id="recebimentoValor" step="0.01" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Sua Participação (%)</label>
+                    <input type="number" id="recebimentoParticipacao" step="0.01" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    <p class="text-xs text-gray-500 mt-1">Deixe em branco para usar a do imóvel</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Periodicidade</label>
+                    <select id="recebimentoPeriodicidade" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        <option value="mensal">Mensal</option>
+                        <option value="anual">Anual</option>
+                        <option value="unico">Único</option>
+                    </select>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Data Início *</label>
+                        <input type="date" id="recebimentoInicio" required class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Data Fim</label>
+                        <input type="date" id="recebimentoFim" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="recebimentoAtivo" checked class="w-4 h-4 rounded border-primary-700 bg-primary-900 text-primary-500 focus:ring-primary-500">
+                    <label for="recebimentoAtivo" class="text-sm text-gray-400">Ativo</label>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Observação</label>
+                    <textarea id="recebimentoObservacao" rows="2" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500"></textarea>
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('recebimento')" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Filtros -->
+    <div id="modal-filtros" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-primary-800 rounded-xl border border-primary-700 shadow-2xl w-full max-w-md">
+            <div class="p-6 border-b border-primary-700 flex justify-between items-center">
+                <h2 class="text-xl font-bold text-white">Filtros</h2>
+                <button onclick="closeModal('filtros')" class="text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Buscar por Nome</label>
+                    <input type="text" id="filtroNome" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Cidade</label>
+                    <select id="filtroCidade" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Ordenar por</label>
+                    <select id="filtroOrdem" class="w-full bg-primary-900 border border-primary-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-primary-500">
+                        <option value="nome">Nome</option>
+                        <option value="valor">Valor Atual</option>
+                        <option value="data">Data de Cadastro</option>
+                        <option value="lucro">Lucro</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end gap-3 pt-4">
+                    <button onclick="limparFiltros()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Limpar</button>
+                    <button onclick="aplicarFiltros()" class="px-6 py-2 bg-primary-500 hover:bg-primary-400 text-white rounded-lg transition-colors">Aplicar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="modal-confirm" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-primary-800 rounded-xl border border-primary-700 shadow-2xl w-full max-w-sm p-6 text-center">
+            <i data-lucide="alert-triangle" class="w-12 h-12 text-red-400 mx-auto mb-4"></i>
+            <h3 class="text-xl font-bold text-white mb-2">Confirmar Exclusão</h3>
+            <p id="confirmMessage" class="text-gray-400 mb-6">Tem certeza que deseja excluir este item?</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeConfirm()" class="px-4 py-2 text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                <button id="confirmBtn" class="px-6 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg transition-colors">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
